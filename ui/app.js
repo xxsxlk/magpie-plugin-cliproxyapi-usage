@@ -2551,6 +2551,24 @@
   document.getElementById("reqOnlyFailedToggle")?.addEventListener("change", () => {
     if (state.recentRequestItems?.length) renderFilteredRequests();
   });
+  document.getElementById("clearRequestsBtn")?.addEventListener("click", async () => {
+    if (!state.currentInstanceId || isAllMode()) return;
+    try {
+      await apiJson("api/requests/clear", {
+        method: "POST",
+        body: JSON.stringify({ instanceId: state.currentInstanceId }),
+      });
+      state.recentRequestItems = [];
+      state.lastAccountRanking = [];
+      els.accountTrafficWrap.hidden = true;
+      els.requestsTableWrap.hidden = true;
+      els.requestsEmpty.hidden = false;
+      els.requestsEmpty.textContent = "已清空本地请求流水缓存，点击「加载流水」可重新拉取。";
+      showToast("已清空本地请求流水");
+    } catch (err) {
+      showBanner(`清空流水失败：${err.message}`, true);
+    }
+  });
   document.getElementById("aliasSearchInput")?.addEventListener("input", renderFilteredModelAliases);
 
   document.getElementById("copyLogsBtn")?.addEventListener("click", async () => {
