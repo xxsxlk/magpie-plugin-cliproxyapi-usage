@@ -120,7 +120,6 @@
     fBaseUrl: document.getElementById("fBaseUrl"),
     fKey: document.getElementById("fKey"),
     fLabel: document.getElementById("fLabel"),
-    fVersion: document.getElementById("fVersion"),
     testConnBtn: document.getElementById("testConnBtn"),
     cancelDialogBtn: document.getElementById("cancelDialogBtn"),
     saveInstanceBtn: document.getElementById("saveInstanceBtn"),
@@ -638,6 +637,8 @@
   }
 
   function resetSubPanels() {
+    state.recentRequestItems = [];
+    state.runtimeModelAliases = [];
     state.lastAccountRanking = [];
     state.lastAccountRankingInstanceId = "";
     state.lastRequestsLoadedInstanceId = "";
@@ -645,11 +646,13 @@
     els.requestsTableWrap.hidden = true;
     els.requestsEmpty.hidden = false;
     els.requestsEmpty.textContent =
-      "点击「加载流水」拉取 CLIProxyAPI 最近代理请求，并按账号聚合流量、失败率与 Token 消耗。";
+      "点击「加载流水」查看近期代理请求及按账号维度的流量排行。";
     els.runtimeConfigBody.hidden = true;
     els.runtimeConfigEmpty.hidden = false;
     els.runtimeConfigEmpty.textContent =
-      "点击「加载配置」查看该 CLIProxyAPI 实例的重试策略、代理设置、统计开关与模型映射。";
+      "点击「加载配置」查看该实例的重试策略、代理设置、统计开关与模型映射。";
+    const copyJsonBtn = document.getElementById("copyConfigJsonBtn");
+    if (copyJsonBtn) copyJsonBtn.hidden = true;
     resetLogViewer();
   }
 
@@ -665,6 +668,23 @@
     els.runtimeConfigSection.hidden = !hasInstances || allMode;
     els.serverLogsSection.hidden = !hasInstances || allMode;
     els.allInstancesSection.hidden = !hasInstances || !allMode;
+
+    // 全部实例聚合模式下禁用仅适用于单实例的页签，若当前停留在这些页签则自动切回额度总览
+    const tabsEl = document.getElementById("viewTabs");
+    if (tabsEl) {
+      tabsEl.querySelectorAll('button[data-view="traffic"], button[data-view="config"]').forEach((btn) => {
+        btn.disabled = allMode;
+        btn.title = allMode ? "请先在顶部选择单个实例" : "";
+      });
+      if (allMode) {
+        tabsEl.querySelectorAll("button[data-view]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.view === "quotas");
+        });
+        document.querySelectorAll(".view-pane[data-pane]").forEach((pane) => {
+          pane.hidden = pane.dataset.pane !== "quotas";
+        });
+      }
+    }
   }
 
   function configureAutoRefresh(seconds) {
@@ -2250,7 +2270,6 @@
     els.fKey.value = "";
     els.fKey.placeholder = "remote-management.secret-key";
     els.fLabel.value = "";
-    els.fVersion.value = "auto";
     els.instanceDialog.showModal();
   };
 
@@ -2264,7 +2283,6 @@
     els.testResult.className = "test-msg";
     els.fBaseUrl.value = inst.baseUrl || "";
     els.fLabel.value = inst.label || "";
-    els.fVersion.value = inst.apiVersion || "auto";
     els.fKey.value = "";
     els.fKey.placeholder = `留空保持当前密钥（${inst.maskedKey || "已配置"}）`;
     els.instanceDialog.showModal();
@@ -2322,13 +2340,13 @@
         ? {
             instanceId: state.editingInstanceId,
             baseUrl,
-            apiVersion: els.fVersion.value,
+            apiVersion: "v0",
             ...(managementKey ? { managementKey } : {}),
           }
         : {
             baseUrl,
             managementKey,
-            apiVersion: els.fVersion.value,
+            apiVersion: "v0",
           };
       const res = await apiJson("api/instances/test", {
         method: "POST",
@@ -2363,7 +2381,7 @@
             id: state.editingInstanceId,
             label: els.fLabel.value.trim(),
             baseUrl,
-            apiVersion: els.fVersion.value,
+            apiVersion: "v0",
             managementKey,
             keepExistingKey: !managementKey,
           }
@@ -2371,7 +2389,7 @@
             baseUrl,
             managementKey,
             label: els.fLabel.value.trim(),
-            apiVersion: els.fVersion.value,
+            apiVersion: "v0",
           };
       const saved = await apiJson("api/instances", {
         method: "POST",

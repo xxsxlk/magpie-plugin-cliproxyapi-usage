@@ -1,6 +1,6 @@
 {
   "name": "magpie-plugin-cliproxyapi-usage",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Magpie 侧边栏独立页面插件：监控 CLIProxyAPI 多实例上游账号实时额度与消耗预测，支持账号/凭证运维、可用模型探测、流量流水、脱敏配置与运行日志查看及数据导出。",
   "type": "module",
   "main": "./index.mjs",
