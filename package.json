@@ -1,0 +1,58 @@
+{
+  "name": "magpie-plugin-cliproxyapi-usage",
+  "version": "0.2.0",
+  "description": "Magpie 侧边栏独立页面插件：监控 CLIProxyAPI 多实例上游账号实时额度与消耗预测，支持账号/凭证运维、可用模型探测、流量流水、脱敏配置与运行日志查看及数据导出。",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "ui",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "magpie",
+    "magpie-plugin",
+    "magpie-page",
+    "opencode-plugin",
+    "cliproxyapi",
+    "quota",
+    "usage"
+  ],
+  "license": "MIT",
+  "author": "xxsxlk (https://github.com/xxsxlk)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xxsxlk/magpie-plugin-cliproxyapi-usage.git"
+  },
+  "homepage": "https://github.com/xxsxlk/magpie-plugin-cliproxyapi-usage#readme",
+  "bugs": {
+    "url": "https://github.com/xxsxlk/magpie-plugin-cliproxyapi-usage/issues"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "magpie": {
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+PHJlY3Qgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiIHJ4PSIyOCIgZmlsbD0iIzBmMTcyYSIvPjxwYXRoIGQ9Ik0yOCA4OGwxOC00MCAxOCAyNCAxOC0zNiAxOCA1MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzhkOWY4IiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48Y2lyY2xlIGN4PSI0NiIgY3k9IjQ4IiByPSI2IiBmaWxsPSIjMzRkMzlmIi8+PGNpcmNsZSBjeD0iODIiIGN5PSIzNiIgcj0iNiIgZmlsbD0iI2Y1OWUwYiIvPjwvc3ZnPg==",
+    "page": {
+      "title": "CLIProxyAPI",
+      "titles": {
+        "zh": "CLIProxyAPI 额度",
+        "zh-TW": "CLIProxyAPI 額度",
+        "ja": "CLIProxyAPI クォータ"
+      },
+      "file": "page/index.html",
+      "icon": "assets/icon.svg",
+      "service": {
+        "port": 3488,
+        "option": "port"
+      }
+    },
+    "options": {
+      "port": 3488
+    }
+  }
+}

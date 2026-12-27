@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="cliproxy-token" content="__CLIPROXY_TOKEN__" />
+  <title>CLIProxyAPI 额度明细</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">CP</span>
+          <h1>CLIProxyAPI 额度</h1>
+        </div>
+        <div class="instance-picker">
+          <select id="instanceSelect" aria-label="选择 CLIProxyAPI 实例"></select>
+          <span id="apiVersionBadge" class="badge-version" hidden>API</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="refreshBtn" class="primary" type="button">↻ 刷新</button>
+        <details class="menu-popover" id="moreMenu">
+          <summary class="menu-trigger" title="更多操作">更多 ▾</summary>
+          <div class="menu-panel">
+            <button id="copySummaryBtn" class="menu-item" type="button">复制额度摘要</button>
+            <button id="exportBtn" class="menu-item" type="button">导出数据 (CSV/JSON)</button>
+            <button id="uploadAuthBtn" class="menu-item" type="button" hidden>导入 OAuth 凭证</button>
+            <div class="menu-divider"></div>
+            <button id="addInstanceBtn" class="menu-item" type="button">+ 添加实例</button>
+            <button id="editInstanceBtn" class="menu-item" type="button" hidden>编辑当前实例</button>
+            <button id="deleteInstanceBtn" class="menu-item danger" type="button" hidden>删除当前实例</button>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <div id="statusBanner" class="banner" hidden></div>
+
+    <section id="emptyState" class="empty-state" hidden>
+      <h2>尚未配置 CLIProxyAPI 实例</h2>
+      <p class="muted">添加服务地址与 Management Secret Key 即可查看实时额度。</p>
+      <button id="emptyAddBtn" class="primary" type="button">+ 添加实例</button>
+    </section>
+
+    <main id="dashboard" hidden>
+      <nav class="view-tabs" id="viewTabs" aria-label="视图切换">
+        <button type="button" class="view-tab active" data-view="quotas">额度总览</button>
+        <button type="button" class="view-tab" data-view="traffic">流量与日志</button>
+        <button type="button" class="view-tab" data-view="config">运行配置</button>
+      </nav>
+
+      <!-- 视图 1：额度总览（默认主视图，极简聚焦） -->
+      <div class="view-pane" data-pane="quotas">
+        <section class="summary-grid" id="summaryGrid"></section>
+
+        <section class="section-card" id="allInstancesSection" hidden>
+          <div class="section-head">
+            <h2>多实例健康总览</h2>
+            <span class="muted" style="font-size:12px;">点击实例进入详情</span>
+          </div>
+          <div class="instances-overview-grid" id="allInstancesGrid"></div>
+        </section>
+
+        <div id="riskAlertBanner" class="risk-banner" hidden></div>
+
+        <div class="filter-bar">
+          <div class="chips" id="familyChips"></div>
+          <div class="filter-right">
+            <input id="searchInput" class="search-input" type="search" placeholder="搜索账号 / 备注…" />
+            <select id="sortSelect" class="compact-select" aria-label="账号排序方式">
+              <option value="priority">智能排序</option>
+              <option value="remaining-asc">剩余升序</option>
+              <option value="remaining-desc">剩余降序</option>
+              <option value="burn-desc">消耗最快</option>
+              <option value="name-asc">名称排序</option>
+            </select>
+            <details class="menu-popover" id="viewOptionsMenu">
+              <summary class="menu-trigger compact-trigger">选项 ▾</summary>
+              <div class="menu-panel options-panel">
+                <div class="option-row">
+                  <span>低额度预警</span>
+                  <select id="thresholdSelect" class="compact-select" aria-label="低额度告警阈值">
+                    <option value="10">&lt; 10%</option>
+                    <option value="20" selected>&lt; 20%</option>
+                    <option value="30">&lt; 30%</option>
+                  </select>
+                </div>
+                <div class="option-row">
+                  <span>自动刷新</span>
+                  <select id="autoRefreshSelect" class="compact-select" aria-label="自动刷新间隔">
+                    <option value="0">手动</option>
+                    <option value="30">30 秒</option>
+                    <option value="60">1 分钟</option>
+                    <option value="300">5 分钟</option>
+                  </select>
+                </div>
+                <div class="option-row">
+                  <span>请求超时</span>
+                  <select id="timeoutSelect" class="compact-select" aria-label="请求超时时间">
+                    <option value="15">15 秒</option>
+                    <option value="20" selected>20 秒</option>
+                    <option value="30">30 秒</option>
+                    <option value="45">45 秒</option>
+                    <option value="60">60 秒</option>
+                    <option value="90">90 秒</option>
+                  </select>
+                </div>
+                <div class="option-row">
+                  <span>失败重试</span>
+                  <select id="retriesSelect" class="compact-select" aria-label="失败重试次数">
+                    <option value="0">不重试</option>
+                    <option value="1" selected>1 次</option>
+                    <option value="2">2 次</option>
+                    <option value="3">3 次</option>
+                    <option value="5">5 次</option>
+                  </select>
+                </div>
+                <div class="menu-divider"></div>
+                <label class="option-check">
+                  <input id="onlyAlertsToggle" type="checkbox" />
+                  <span>仅看预警 / 异常</span>
+                </label>
+                <label class="option-check" id="pinLowQuotaLabel">
+                  <input id="pinLowQuotaToggle" type="checkbox" checked />
+                  <span>低额度置顶</span>
+                  <span id="pinLowQuotaHint" class="pin-hint" hidden>(智能排序)</span>
+                </label>
+                <label class="option-check">
+                  <input id="showDisabledToggle" type="checkbox" checked />
+                  <span>显示已禁用账号</span>
+                </label>
+                <div class="batch-bar" id="batchBar" hidden>
+                  <div class="menu-divider"></div>
+                  <button id="batchDisableBtn" type="button" class="menu-item danger">禁用全部耗尽/冷却</button>
+                  <button id="batchEnableBtn" type="button" class="menu-item">恢复全部已禁用</button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <section class="accounts-grid" id="accountsGrid"></section>
+      </div>
+
+      <!-- 视图 2：流量与日志 -->
+      <div class="view-pane" data-pane="traffic" hidden>
+        <div class="sub-tabs" id="trafficSubTabs" aria-label="流量与日志子视图">
+          <button type="button" class="sub-tab active" data-subview="requests">请求流水与排行</button>
+          <button type="button" class="sub-tab" data-subview="logs">运行日志</button>
+        </div>
+
+        <div class="sub-pane" data-subpane="requests">
+          <section class="section-card" id="usageSection" hidden>
+            <div class="section-head">
+              <h2>本地模型请求与 Token 统计</h2>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>模型</th>
+                    <th>请求数</th>
+                    <th>失败数</th>
+                    <th>总 Token</th>
+                  </tr>
+                </thead>
+                <tbody id="modelUsageBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="section-card" id="requestsSection">
+            <div class="section-head">
+              <h2>流量排行与最近请求</h2>
+              <div class="inline-tools">
+                <input id="reqSearchInput" class="search-input compact-search" type="search" placeholder="筛选模型 / 账号…" />
+                <label class="toggle-label">
+                  <input id="reqOnlyFailedToggle" type="checkbox" />
+                  仅看失败
+                </label>
+                <button id="loadRequestsBtn" type="button" class="btn-compact primary">加载流水</button>
+              </div>
+            </div>
+            <div id="requestsEmpty" class="muted" style="font-size:12.5px;">点击「加载流水」查看近期代理请求及按账号维度的流量排行。</div>
+            <div id="accountTrafficWrap" hidden style="margin-bottom:14px;">
+              <div class="sub-section-title">按账号维度流量排行</div>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>账号 / Index</th>
+                      <th>渠道</th>
+                      <th>请求数</th>
+                      <th>失败数</th>
+                      <th>失败率</th>
+                      <th>总 Token</th>
+                      <th>平均耗时</th>
+                    </tr>
+                  </thead>
+                  <tbody id="accountTrafficBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div id="requestsTableWrap" style="overflow-x:auto;" hidden>
+              <div class="sub-section-title" id="requestsListTitle">最近请求流水</div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>模型</th>
+                    <th>账号 / Index</th>
+                    <th>耗时</th>
+                    <th>Token (缓存)</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody id="requestsBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div class="sub-pane" data-subpane="logs" hidden>
+          <section class="section-card" id="serverLogsSection">
+            <div class="section-head logs-head">
+              <h2>运行日志（已脱敏）</h2>
+              <div class="logs-toolbar">
+                <select id="logLevelSelect" class="compact-select" aria-label="日志级别筛选">
+                  <option value="all">全部级别</option>
+                  <option value="error">ERROR</option>
+                  <option value="warn">WARN</option>
+                  <option value="info">INFO</option>
+                  <option value="debug">DEBUG</option>
+                </select>
+                <input id="logSearchInput" class="search-input logs-search-input" type="search" placeholder="筛选关键词…" />
+                <label class="toggle-label">
+                  <input id="logAutoFollowToggle" type="checkbox" />
+                  自动跟踪
+                </label>
+                <button id="copyLogsBtn" type="button" class="btn-compact ghost">复制</button>
+                <button id="clearLogsBtn" type="button" class="btn-compact ghost">清空</button>
+                <button id="loadLogsBtn" type="button" class="btn-compact primary">加载日志</button>
+              </div>
+            </div>
+            <div id="serverLogsMeta" class="logs-meta" hidden></div>
+            <div id="serverLogsEmpty" class="muted" style="font-size:12.5px;">点击「加载日志」拉取 CLIProxyAPI 运行日志，敏感凭据已自动脱敏。</div>
+            <div id="serverLogsList" class="logs-viewport" hidden></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 视图 3：运行配置 -->
+      <div class="view-pane" data-pane="config" hidden>
+        <section class="section-card" id="runtimeConfigSection">
+          <div class="section-head">
+            <h2>实例运行配置（只读 · 已脱敏）</h2>
+            <div class="inline-tools">
+              <button id="copyConfigJsonBtn" type="button" class="btn-compact ghost" hidden>复制 JSON</button>
+              <button id="loadConfigBtn" type="button" class="btn-compact primary">加载配置</button>
+            </div>
+          </div>
+          <div id="runtimeConfigEmpty" class="muted" style="font-size:12.5px;">点击「加载配置」查看该实例的重试策略、代理设置、统计开关与模型映射。</div>
+          <div id="runtimeConfigBody" hidden>
+            <div class="config-grid" id="runtimeConfigGrid"></div>
+            <div id="modelAliasesWrap" hidden style="margin-top:14px;">
+              <div class="section-head" style="margin-bottom:8px;">
+                <div class="sub-section-title" style="margin:0;">模型映射与别名</div>
+                <input id="aliasSearchInput" class="search-input compact-search" type="search" placeholder="筛选模型映射…" />
+              </div>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>作用域</th>
+                      <th>源模型</th>
+                      <th>映射目标</th>
+                    </tr>
+                  </thead>
+                  <tbody id="modelAliasesBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <details class="raw-config-details">
+              <summary>查看完整脱敏配置 JSON</summary>
+              <pre id="runtimeConfigRaw" class="raw-json-pre"></pre>
+            </details>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="instanceDialog">
+    <div id="instanceForm">
+      <h2 id="instanceDialogTitle" style="margin:0 0 14px;font-size:16px;">添加 CLIProxyAPI 实例</h2>
+      <div class="form-group">
+        <label for="fBaseUrl">服务地址 (Base URL)</label>
+        <input id="fBaseUrl" type="text" placeholder="http://127.0.0.1:8317" />
+      </div>
+      <div class="form-group">
+        <label for="fKey">Management Secret Key</label>
+        <input id="fKey" type="password" placeholder="remote-management.secret-key" />
+      </div>
+      <div class="form-group">
+        <label for="fLabel">备注名称（可选）</label>
+        <input id="fLabel" type="text" placeholder="Local CLIProxyAPI" />
+      </div>
+      <div class="form-group">
+        <label for="fVersion">Management API 版本</label>
+        <select id="fVersion">
+          <option value="auto">自动探测（优先 /v8，回退 /v0）</option>
+          <option value="v8">v8 (/v8/management)</option>
+          <option value="v0">v0 (/v0/management)</option>
+        </select>
+      </div>
+      <div id="testResult" class="test-msg"></div>
+      <div class="dialog-actions">
+        <button id="testConnBtn" type="button">测试连接</button>
+        <button id="cancelDialogBtn" type="button">取消</button>
+        <button id="saveInstanceBtn" type="button" class="primary">保存</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="detailDialog">
+    <div>
+      <h2 id="detailTitle" style="margin:0 0 12px;font-size:16px;">账号详情</h2>
+      <div id="detailKv" class="kv-list"></div>
+      <div id="detailWindowsSection" class="detail-section" hidden>
+        <div class="detail-section-title">窗口速率明细</div>
+        <div id="detailWindowsList" class="detail-windows-list"></div>
+      </div>
+      <div id="detailTrafficSection" class="detail-section" hidden>
+        <div class="detail-section-title">最近流量快照</div>
+        <div id="detailTrafficBody" class="detail-traffic-grid"></div>
+      </div>
+      <div id="detailModelsSection" class="detail-section">
+        <div class="detail-section-head">
+          <span class="detail-section-title">可用模型探测</span>
+          <button id="loadAccountModelsBtn" type="button" class="btn-compact">探测模型</button>
+        </div>
+        <div id="detailModelsResult" class="detail-models-result muted">点击「探测模型」查询该凭证支持的模型列表。</div>
+      </div>
+      <div class="form-group">
+        <label for="fAlias">自定义备注名称（仅本地保存，留空清除）</label>
+        <input id="fAlias" type="text" placeholder="例如：主力 Codex Pro" />
+      </div>
+      <div class="dialog-actions dialog-actions-split">
+        <button id="deleteAuthFileBtn" type="button" class="danger-outline">删除凭证</button>
+        <div class="dialog-actions-right">
+          <button id="closeDetailBtn" type="button">关闭</button>
+          <button id="saveAliasBtn" type="button" class="primary">保存备注</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="uploadAuthDialog">
+    <div>
+      <h2 style="margin:0 0 14px;font-size:16px;">导入 OAuth JSON 凭证</h2>
+      <div class="form-group">
+        <label for="fAuthFile">选择本地 JSON 文件（可选）</label>
+        <input id="fAuthFile" type="file" accept=".json,application/json" />
+      </div>
+      <div class="form-group">
+        <label for="fAuthName">凭证文件名（自动补全 .json）</label>
+        <input id="fAuthName" type="text" placeholder="例如：codex-work.json" />
+      </div>
+      <div class="form-group">
+        <label for="fAuthJson">凭证 JSON 内容</label>
+        <textarea id="fAuthJson" rows="8" placeholder='{"access_token": "...", "refresh_token": "..."}'></textarea>
+      </div>
+      <div id="uploadResult" class="test-msg"></div>
+      <div class="dialog-actions">
+        <button id="cancelUploadBtn" type="button">取消</button>
+        <button id="confirmUploadBtn" type="button" class="primary">上传导入</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="exportDialog">
+    <div>
+      <h2 style="margin:0 0 14px;font-size:16px;">导出数据（CSV / JSON）</h2>
+      <div class="form-group">
+        <label for="fExportType">导出内容</label>
+        <select id="fExportType">
+          <option value="snapshot">当前额度快照</option>
+          <option value="history">本地额度历史趋势</option>
+          <option value="requests">最近代理请求流水（最多 200 条）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="fExportFormat">导出格式</label>
+        <select id="fExportFormat">
+          <option value="csv">CSV（表格 / Excel 兼容）</option>
+          <option value="json">JSON（结构化原始数据）</option>
+        </select>
+      </div>
+      <div id="exportResult" class="test-msg"></div>
+      <div class="dialog-actions">
+        <button id="cancelExportBtn" type="button">取消</button>
+        <button id="copyExportBtn" type="button">复制内容</button>
+        <button id="downloadExportBtn" type="button" class="primary">下载文件</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

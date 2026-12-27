@@ -1,0 +1,40 @@
+# === 严禁提交任何敏感信息、密钥、凭据或私人配置 ===
+
+# 本插件运行时本地数据（含 Management Key、历史快照与偏好）
+cliproxyapi-usage-*.json
+
+# 环境变量与密钥/证书文件
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+secrets.*
+*secret*.json
+
+# CLIProxyAPI / Magpie 凭证、认证与路由配置
+auth-files/
+plugin-auth.json
+plugin-auth.json.*
+providers.json
+providers.json.*
+*credentials*.json
+*oauth*.json
+*token*.json
+
+# 测试目录与依赖、日志、临时、备份文件
+test/
+node_modules/
+*.log
+*.tmp
+*.bak
+*.bak*
+
+# 操作系统与编辑器文件
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

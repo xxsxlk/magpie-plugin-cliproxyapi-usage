@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CLIProxyAPI 额度</title>
+  <style>
+    :root { color-scheme: light dark; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: grid;
+      place-items: center;
+      font: 13px/1.5 var(--magpie-font, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+      background: var(--magpie-bg, Canvas);
+      color: var(--magpie-fg, CanvasText);
+    }
+    .loader-card {
+      max-width: 420px;
+      padding: 24px 28px;
+      border-radius: 14px;
+      background: var(--magpie-pane, rgba(128, 128, 128, 0.1));
+      border: 1px solid var(--magpie-border, rgba(128, 128, 128, 0.2));
+      text-align: center;
+    }
+    .loader-card h2 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+    .loader-card p {
+      margin: 0 0 16px;
+      font-size: 13px;
+      opacity: 0.78;
+      line-height: 1.5;
+    }
+    .loader-card button {
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="loader-card">
+    <h2 id="title">正在连接 CLIProxyAPI 额度服务…</h2>
+    <p id="desc">正在从 Magpie 桥接读取本地插件服务地址，请稍候。</p>
+    <button id="retry" type="button" hidden>重新连接</button>
+  </div>
+  <script src="_magpie/bridge.js"></script>
+  <script src="boot.js"></script>
+</body>
+</html>
